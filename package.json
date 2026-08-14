@@ -12,5 +12,9 @@
   },
   "devDependencies": {
     "electron": "43.4.0"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "keytar": "^7.9.0"
   }
 }

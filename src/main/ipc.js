@@ -1,6 +1,14 @@
 'use strict';
 
 const { ipcMain, app } = require('electron');
+const { createApi } = require('../shared/api/adapter');
+const session = require('./session');
+
+function apiKind() {
+  return process.env.AGENCYPUSH_API === 'http' ? 'http' : 'mock';
+}
+
+const api = createApi(apiKind());
 
 /**
  * @param {Electron.IpcMainInvokeEvent} event
@@ -29,15 +37,96 @@ function isTrustedSender(event, getMainWindow) {
   }
 }
 
+function assertTrusted(event, getMainWindow) {
+  if (!isTrustedSender(event, getMainWindow)) {
+    throw new Error('untrusted IPC sender');
+  }
+}
+
+function publicError(err) {
+  const message = err && err.message ? String(err.message) : 'Request failed';
+  console.error('API error', { code: err && err.code, message });
+  return { ok: false, error: message };
+}
+
 /**
  * @param {() => Electron.BrowserWindow | null} getMainWindow
  */
 function registerIpcHandlers(getMainWindow) {
   ipcMain.handle('app:getVersion', (event) => {
-    if (!isTrustedSender(event, getMainWindow)) {
-      throw new Error('untrusted IPC sender');
-    }
+    assertTrusted(event, getMainWindow);
     return app.getVersion();
+  });
+
+  ipcMain.handle('auth:session', async (event) => {
+    assertTrusted(event, getMainWindow);
+    try {
+      const user = await session.getSessionUser();
+      return { ok: true, user };
+    } catch (err) {
+      console.error('Failed to read session', { err });
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('auth:login', async (event, payload) => {
+    assertTrusted(event, getMainWindow);
+    const email = payload && payload.email ? String(payload.email) : '';
+    const password = payload && payload.password ? String(payload.password) : '';
+    try {
+      const result = await api.login(email, password);
+      await session.saveSession(result.user, result.token);
+      return { ok: true, user: result.user };
+    } catch (err) {
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('auth:logout', async (event) => {
+    assertTrusted(event, getMainWindow);
+    try {
+      await api.logout();
+      await session.clearSession();
+      return { ok: true };
+    } catch (err) {
+      try {
+        await session.clearSession();
+      } catch (clearErr) {
+        console.error('Failed to clear session after logout error', { clearErr });
+      }
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('api:getProjectsAndTasks', async (event) => {
+    assertTrusted(event, getMainWindow);
+    try {
+      const data = await api.getProjectsAndTasks();
+      return { ok: true, ...data };
+    } catch (err) {
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('api:syncTimeEntries', async (event, payload) => {
+    assertTrusted(event, getMainWindow);
+    const entries = payload && Array.isArray(payload.entries) ? payload.entries : [];
+    try {
+      const data = await api.syncTimeEntries(entries);
+      return { ok: true, ...data };
+    } catch (err) {
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('api:getTotals', async (event) => {
+    assertTrusted(event, getMainWindow);
+    try {
+      const data = await api.getTotals();
+      return { ok: true, ...data };
+    } catch (err) {
+      return publicError(err);
+    }
   });
 }
 
