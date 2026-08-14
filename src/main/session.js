@@ -10,6 +10,7 @@ const prefs = new Store({
   name: 'prefs',
   defaults: {
     lastUser: null,
+    lastTask: null,
   },
 });
 
@@ -36,6 +37,29 @@ async function clearSession() {
   prefs.delete('lastUser');
 }
 
+/**
+ * @param {{ id: string, name: string, projectName: string } | null} task
+ */
+function setLastTask(task) {
+  if (!task || !task.id) {
+    prefs.delete('lastTask');
+    return;
+  }
+  prefs.set('lastTask', {
+    id: String(task.id),
+    name: String(task.name || ''),
+    projectName: String(task.projectName || ''),
+  });
+}
+
+function getLastTask() {
+  const task = prefs.get('lastTask');
+  if (!task || !task.id) {
+    return null;
+  }
+  return task;
+}
+
 async function getSessionUser() {
   const token = await keytar.getPassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT);
   if (!token) {
@@ -54,4 +78,6 @@ module.exports = {
   saveSession,
   clearSession,
   getSessionUser,
+  setLastTask,
+  getLastTask,
 };

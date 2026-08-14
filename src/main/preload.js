@@ -11,4 +11,11 @@ contextBridge.exposeInMainWorld('agencyPush', {
   getTotals: () => ipcRenderer.invoke('api:getTotals'),
   enqueueTimeEntry: (entry) => ipcRenderer.invoke('queue:append', { entry }),
   incompleteEntries: () => ipcRenderer.invoke('queue:incomplete'),
+  setLastTask: (task) => ipcRenderer.invoke('prefs:setLastTask', { task }),
+  onTimerChanged: (callback) => {
+    const listener = (_event, payload) => {
+      callback(payload);
+    };
+    ipcRenderer.on('timer:changed', listener);
+  },
 });

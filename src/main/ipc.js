@@ -44,11 +44,12 @@ function publicError(err) {
 
 /**
  * @param {() => Electron.BrowserWindow | null} getMainWindow
- * @param {{ api: object, queue: object }} deps
+ * @param {{ api: object, queue: object, onQueueChanged?: () => void }} deps
  */
 function registerIpcHandlers(getMainWindow, deps) {
   const api = deps.api;
   const queue = deps.queue;
+  const onQueueChanged = deps.onQueueChanged || (() => {});
 
   ipcMain.handle('app:getVersion', (event) => {
     assertTrusted(event, getMainWindow);
@@ -120,6 +121,7 @@ function registerIpcHandlers(getMainWindow, deps) {
     const entry = payload && payload.entry ? payload.entry : payload;
     try {
       const saved = queue.append(entry);
+      onQueueChanged();
       let synced = false;
       try {
         const flushed = await queue.flush();
@@ -136,6 +138,17 @@ function registerIpcHandlers(getMainWindow, deps) {
   ipcMain.handle('queue:incomplete', (event) => {
     assertTrusted(event, getMainWindow);
     return { ok: true, entries: queue.incomplete() };
+  });
+
+  ipcMain.handle('prefs:setLastTask', (event, payload) => {
+    assertTrusted(event, getMainWindow);
+    try {
+      session.setLastTask(payload && payload.task);
+      onQueueChanged();
+      return { ok: true };
+    } catch (err) {
+      return publicError(err);
+    }
   });
 }
 

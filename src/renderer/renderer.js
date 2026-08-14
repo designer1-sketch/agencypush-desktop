@@ -66,6 +66,13 @@ function showTaskList() {
       return failIfNotOk(await api.getProjectsAndTasks(), 'Could not load tasks');
     },
     onPickTask: ({ project, task }) => {
+      api.setLastTask({
+        id: task.id,
+        name: task.name,
+        projectName: project.name,
+      }).catch((err) => {
+        console.error('Failed to remember last task', { err });
+      });
       showTimer(project, task);
     },
     onLogout: async () => {
@@ -135,10 +142,50 @@ function showTimer(project, task) {
 
 (async function boot() {
   await showVersion();
+
+  api.onTimerChanged((payload) => {
+    try {
+      if (!payload || !payload.running) {
+        runningTimer = null;
+        return;
+      }
+      runningTimer = {
+        clientUuid: payload.running.clientUuid,
+        taskId: payload.running.taskId,
+        startedAtMs: payload.running.startedAtMs,
+      };
+      const task = payload.running.task;
+      if (task) {
+        showTimer(
+          { name: task.projectName || '' },
+          { id: task.id, name: task.name }
+        );
+      }
+    } catch (err) {
+      console.error('Failed to apply tray timer change', { err });
+    }
+  });
+
   try {
     const result = failIfNotOk(await api.getSession(), 'Could not read session');
     if (result.user) {
       session = { user: result.user };
+      try {
+        const incomplete = failIfNotOk(
+          await api.incompleteEntries(),
+          'Could not read running timer'
+        );
+        const row = incomplete.entries && incomplete.entries[0];
+        if (row) {
+          runningTimer = {
+            clientUuid: row.clientUuid,
+            taskId: row.taskId,
+            startedAtMs: Date.parse(row.startedAt),
+          };
+        }
+      } catch (err) {
+        console.error('Failed to restore running timer', { err });
+      }
       showTaskList();
       return;
     }
