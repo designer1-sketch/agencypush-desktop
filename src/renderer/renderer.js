@@ -6,7 +6,7 @@ const api = window.agencyPush;
 /** @type {{ user: { id: string, name: string, email: string } } | null} */
 let session = null;
 
-/** @type {{ taskId: string, startedAtMs: number } | null} */
+/** @type {{ clientUuid: string, taskId: string, startedAtMs: number } | null} */
 let runningTimer = null;
 
 /** @type {(() => void) | null} */
@@ -90,25 +90,42 @@ function showTimer(project, task) {
       return failIfNotOk(await api.getTotals(), 'Could not load totals');
     },
     onStart: async (selectedTask) => {
+      const startedAtMs = Date.now();
+      const clientUuid = crypto.randomUUID();
+      failIfNotOk(
+        await api.enqueueTimeEntry({
+          clientUuid,
+          taskId: selectedTask.id,
+          startedAt: new Date(startedAtMs).toISOString(),
+          endedAt: null,
+        }),
+        'Could not start timer'
+      );
       runningTimer = {
+        clientUuid,
         taskId: selectedTask.id,
-        startedAtMs: Date.now(),
+        startedAtMs,
       };
     },
     onStop: async () => {
       if (!runningTimer) {
         return;
       }
-      const startedAt = new Date(runningTimer.startedAtMs).toISOString();
-      const endedAt = new Date().toISOString();
-      const entry = {
-        clientUuid: crypto.randomUUID(),
-        taskId: runningTimer.taskId,
-        startedAt,
-        endedAt,
-      };
-      failIfNotOk(await api.syncTimeEntries([entry]), 'Could not save time entry');
+      const result = failIfNotOk(
+        await api.enqueueTimeEntry({
+          clientUuid: runningTimer.clientUuid,
+          taskId: runningTimer.taskId,
+          startedAt: new Date(runningTimer.startedAtMs).toISOString(),
+          endedAt: new Date().toISOString(),
+        }),
+        'Could not save time entry'
+      );
       runningTimer = null;
+      if (!result.synced) {
+        console.error('Time entry saved offline; flush will retry', {
+          clientUuid: result.entry && result.entry.clientUuid,
+        });
+      }
     },
     onBack: () => {
       showTaskList();

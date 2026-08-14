@@ -1,14 +1,7 @@
 'use strict';
 
 const { ipcMain, app } = require('electron');
-const { createApi } = require('../shared/api/adapter');
 const session = require('./session');
-
-function apiKind() {
-  return process.env.AGENCYPUSH_API === 'http' ? 'http' : 'mock';
-}
-
-const api = createApi(apiKind());
 
 /**
  * @param {Electron.IpcMainInvokeEvent} event
@@ -51,8 +44,12 @@ function publicError(err) {
 
 /**
  * @param {() => Electron.BrowserWindow | null} getMainWindow
+ * @param {{ api: object, queue: object }} deps
  */
-function registerIpcHandlers(getMainWindow) {
+function registerIpcHandlers(getMainWindow, deps) {
+  const api = deps.api;
+  const queue = deps.queue;
+
   ipcMain.handle('app:getVersion', (event) => {
     assertTrusted(event, getMainWindow);
     return app.getVersion();
@@ -108,17 +105,6 @@ function registerIpcHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle('api:syncTimeEntries', async (event, payload) => {
-    assertTrusted(event, getMainWindow);
-    const entries = payload && Array.isArray(payload.entries) ? payload.entries : [];
-    try {
-      const data = await api.syncTimeEntries(entries);
-      return { ok: true, ...data };
-    } catch (err) {
-      return publicError(err);
-    }
-  });
-
   ipcMain.handle('api:getTotals', async (event) => {
     assertTrusted(event, getMainWindow);
     try {
@@ -127,6 +113,29 @@ function registerIpcHandlers(getMainWindow) {
     } catch (err) {
       return publicError(err);
     }
+  });
+
+  ipcMain.handle('queue:append', async (event, payload) => {
+    assertTrusted(event, getMainWindow);
+    const entry = payload && payload.entry ? payload.entry : payload;
+    try {
+      const saved = queue.append(entry);
+      let synced = false;
+      try {
+        const flushed = await queue.flush();
+        synced = Array.isArray(flushed.accepted) && flushed.accepted.includes(saved.clientUuid);
+      } catch (err) {
+        console.error('Queue flush after append failed', { message: err && err.message });
+      }
+      return { ok: true, entry: saved, synced };
+    } catch (err) {
+      return publicError(err);
+    }
+  });
+
+  ipcMain.handle('queue:incomplete', (event) => {
+    assertTrusted(event, getMainWindow);
+    return { ok: true, entries: queue.incomplete() };
   });
 }
 

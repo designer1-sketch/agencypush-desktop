@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('agencyPush', {
   login: (email, password) => ipcRenderer.invoke('auth:login', { email, password }),
   logout: () => ipcRenderer.invoke('auth:logout'),
   getProjectsAndTasks: () => ipcRenderer.invoke('api:getProjectsAndTasks'),
-  syncTimeEntries: (entries) => ipcRenderer.invoke('api:syncTimeEntries', { entries }),
   getTotals: () => ipcRenderer.invoke('api:getTotals'),
+  enqueueTimeEntry: (entry) => ipcRenderer.invoke('queue:append', { entry }),
+  incompleteEntries: () => ipcRenderer.invoke('queue:incomplete'),
 });

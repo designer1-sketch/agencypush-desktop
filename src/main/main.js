@@ -2,7 +2,10 @@
 
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+const Store = require('electron-store');
 const { registerIpcHandlers } = require('./ipc');
+const { createApi } = require('../shared/api/adapter');
+const { createQueue } = require('../shared/queue');
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
@@ -57,8 +60,24 @@ if (!gotTheLock) {
     focusMainWindow();
   });
 
+  const api = createApi(process.env.AGENCYPUSH_API === 'http' ? 'http' : 'mock');
+  const queueStore = new Store({ name: 'time-entry-queue' });
+  const queue = createQueue({
+    store: {
+      load() {
+        const entries = queueStore.get('entries', []);
+        return Array.isArray(entries) ? entries : [];
+      },
+      save(entries) {
+        queueStore.set('entries', entries);
+      },
+    },
+    syncTimeEntries: (entries) => api.syncTimeEntries(entries),
+  });
+
   app.whenReady().then(() => {
-    registerIpcHandlers(() => mainWindow);
+    registerIpcHandlers(() => mainWindow, { api, queue });
+    queue.startLoop();
     createWindow();
 
     app.on('activate', () => {
@@ -74,5 +93,9 @@ if (!gotTheLock) {
     if (process.platform !== 'darwin') {
       app.quit();
     }
+  });
+
+  app.on('before-quit', () => {
+    queue.stopLoop();
   });
 }
