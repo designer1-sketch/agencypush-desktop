@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatDuration, formatTaskTimes, overlayRunningTask } = require('../src/shared/format');
+const { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours } = require('../src/shared/format');
 
 test('formatDuration: 0 seconds', () => {
   assert.equal(formatDuration(0), '0:00:00');
@@ -58,4 +58,24 @@ test('overlayRunningTask adds elapsed to today and week', () => {
 test('overlayRunningTask treats missing row as zero and clamps extra', () => {
   assert.deepEqual(overlayRunningTask(null, 12), { todaySeconds: 12, weekSeconds: 12 });
   assert.deepEqual(overlayRunningTask({}, -5), { todaySeconds: 0, weekSeconds: 0 });
+});
+
+test('formatPersonalHours uses personal fields and ignores byTask', () => {
+  const painted = formatPersonalHours({
+    todaySeconds: 48 * 60,
+    weekSeconds: 11 * 3600 + 20 * 60,
+    tasksThisWeek: 4,
+    byTask: { 'task-excl1': { todaySeconds: 32 * 60, weekSeconds: 32 * 60 } },
+  });
+  assert.equal(painted.heading, 'Your working hours');
+  assert.equal(painted.today, '0:48:00');
+  assert.equal(painted.week, '11:20:00');
+  assert.equal(painted.tasksThisWeek, 4);
+});
+
+test('formatPersonalHours zeros missing totals', () => {
+  const painted = formatPersonalHours(null);
+  assert.equal(painted.today, '0:00:00');
+  assert.equal(painted.week, '0:00:00');
+  assert.equal(painted.tasksThisWeek, 0);
 });

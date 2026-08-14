@@ -20,6 +20,32 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
   });
   header.append(hello, logout);
 
+  const hours = document.createElement('section');
+  hours.className = 'personal-hours';
+  const hoursHeading = document.createElement('h2');
+  hoursHeading.textContent = 'Your working hours';
+  const hoursLine = document.createElement('p');
+  hoursLine.className = 'personal-hours-line';
+
+  function hoursPart(label, key, initial) {
+    const span = document.createElement('span');
+    span.appendChild(document.createTextNode(label + ' '));
+    const value = document.createElement('strong');
+    value.setAttribute('data-hours', key);
+    value.textContent = initial;
+    span.appendChild(value);
+    return span;
+  }
+
+  hoursLine.append(
+    hoursPart('Today', 'today', '0:00:00'),
+    document.createTextNode(' · '),
+    hoursPart('This week', 'week', '0:00:00'),
+    document.createTextNode(' · '),
+    hoursPart('Tasks this week', 'tasks', '0')
+  );
+  hours.append(hoursHeading, hoursLine);
+
   const search = document.createElement('input');
   search.type = 'search';
   search.className = 'search';
@@ -33,21 +59,27 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
   const list = document.createElement('div');
   list.className = 'project-list';
 
-  const summary = document.createElement('dl');
-  summary.className = 'summary-bar';
-  summary.innerHTML =
-    '<div><dt>Today</dt><dd data-summary="today">0:00:00</dd></div>' +
-    '<div><dt>This week</dt><dd data-summary="week">0:00:00</dd></div>' +
-    '<div><dt>Tasks this week</dt><dd data-summary="tasks">0</dd></div>';
-
-  wrap.append(header, search, status, list, summary);
+  wrap.append(header, hours, search, status, list);
   root.appendChild(wrap);
 
   let projects = [];
   let byTask = Object.create(null);
 
-  function formatDuration(totalSeconds) {
-    return window.AgencyPushFormat.formatDuration(totalSeconds);
+  function paintSummary(totals) {
+    const painted = window.AgencyPushFormat.formatPersonalHours(totals);
+    hoursHeading.textContent = painted.heading;
+    const today = hours.querySelector('[data-hours="today"]');
+    const week = hours.querySelector('[data-hours="week"]');
+    const tasks = hours.querySelector('[data-hours="tasks"]');
+    if (today) {
+      today.textContent = painted.today;
+    }
+    if (week) {
+      week.textContent = painted.week;
+    }
+    if (tasks) {
+      tasks.textContent = String(painted.tasksThisWeek);
+    }
   }
 
   function matches(task, query) {
@@ -56,24 +88,6 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
     }
     const hay = (task.code + ' ' + task.name).toLowerCase();
     return hay.includes(query);
-  }
-
-  function paintSummary(totals) {
-    const today = summary.querySelector('[data-summary="today"]');
-    const week = summary.querySelector('[data-summary="week"]');
-    const tasks = summary.querySelector('[data-summary="tasks"]');
-    if (today) {
-      today.textContent = formatDuration(totals && totals.todaySeconds);
-    }
-    if (week) {
-      week.textContent = formatDuration(totals && totals.weekSeconds);
-    }
-    if (tasks) {
-      const count = totals && Number.isFinite(Number(totals.tasksThisWeek))
-        ? Math.max(0, Math.floor(Number(totals.tasksThisWeek)))
-        : 0;
-      tasks.textContent = String(count);
-    }
   }
 
   function renderList() {

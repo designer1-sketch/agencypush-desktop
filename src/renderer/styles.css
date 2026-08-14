@@ -53,7 +53,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .view-login {
@@ -180,44 +180,34 @@ input[type='search'] {
   white-space: nowrap;
 }
 
-.view-tasks {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  padding-bottom: 0;
-}
-
 .view-tasks .project-list {
   flex: 1;
   padding-bottom: 12px;
 }
 
-.summary-bar {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-  margin: 0 -22px 0;
-  padding: 12px 22px 28px;
-  padding-right: 56px;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
+.personal-hours {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
 }
 
-.summary-bar div {
-  min-width: 0;
-}
-
-.summary-bar dt {
-  font-size: 11px;
+.personal-hours h2 {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--mute);
+  margin-bottom: 6px;
 }
 
-.summary-bar dd {
-  font-size: 15px;
-  font-weight: 600;
+.personal-hours-line {
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+
+.personal-hours-line strong {
+  font-weight: 600;
 }
 
 .elapsed {

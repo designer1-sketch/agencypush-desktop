@@ -52,10 +52,29 @@ function overlayRunningTask(row, runningSeconds) {
   };
 }
 
+/**
+ * Personal (all-tasks) hours for the labeled "Your working hours" block.
+ * Uses todaySeconds / weekSeconds / tasksThisWeek only — never byTask.
+ *
+ * @param {{ todaySeconds?: number, weekSeconds?: number, tasksThisWeek?: number } | null | undefined} totals
+ * @returns {{ heading: string, today: string, week: string, tasksThisWeek: number }}
+ */
+function formatPersonalHours(totals) {
+  const tasks = totals && Number.isFinite(Number(totals.tasksThisWeek))
+    ? Math.max(0, Math.floor(Number(totals.tasksThisWeek)))
+    : 0;
+  return {
+    heading: 'Your working hours',
+    today: formatDuration(totals && totals.todaySeconds),
+    week: formatDuration(totals && totals.weekSeconds),
+    tasksThisWeek: tasks,
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { formatDuration, formatTaskTimes, overlayRunningTask };
+  module.exports = { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours };
 }
 
 if (typeof window !== 'undefined') {
-  window.AgencyPushFormat = { formatDuration, formatTaskTimes, overlayRunningTask };
+  window.AgencyPushFormat = { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours };
 }
