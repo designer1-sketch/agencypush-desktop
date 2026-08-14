@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatDuration, formatTaskTimes } = require('../src/shared/format');
+const { formatDuration, formatTaskTimes, overlayRunningTask } = require('../src/shared/format');
 
 test('formatDuration: 0 seconds', () => {
   assert.equal(formatDuration(0), '0:00:00');
@@ -47,4 +47,15 @@ test('formatTaskTimes: week-only still shows today as 0:00:00', () => {
 test('formatTaskTimes: today and week', () => {
   const times = formatTaskTimes({ todaySeconds: 32 * 60, weekSeconds: 32 * 60 });
   assert.deepEqual(times, { today: '0:32:00', week: '0:32:00' });
+});
+
+test('overlayRunningTask adds elapsed to today and week', () => {
+  const overlaid = overlayRunningTask({ todaySeconds: 32 * 60, weekSeconds: 32 * 60 }, 7);
+  assert.equal(overlaid.todaySeconds, 32 * 60 + 7);
+  assert.equal(overlaid.weekSeconds, 32 * 60 + 7);
+});
+
+test('overlayRunningTask treats missing row as zero and clamps extra', () => {
+  assert.deepEqual(overlayRunningTask(null, 12), { todaySeconds: 12, weekSeconds: 12 });
+  assert.deepEqual(overlayRunningTask({}, -5), { todaySeconds: 0, weekSeconds: 0 });
 });

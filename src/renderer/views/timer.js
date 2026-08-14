@@ -25,6 +25,10 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   elapsed.className = 'elapsed';
   elapsed.textContent = window.AgencyPushFormat.formatDuration(0);
 
+  const selected = document.createElement('p');
+  selected.className = 'task-selected-totals';
+  selected.textContent = 'Today on this task: 0:00:00 · This week: 0:00:00';
+
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'btn-primary btn-timer';
@@ -40,11 +44,34 @@ window.AgencyPushViews.timer = function timerView(root, props) {
     '<div><dt>Today</dt><dd id="total-today">—</dd></div>' +
     '<div><dt>This week</dt><dd id="total-week">—</dd></div>';
 
-  wrap.append(back, projectName, taskName, elapsed, toggle, status, totals);
+  wrap.append(back, projectName, taskName, elapsed, selected, toggle, status, totals);
   root.appendChild(wrap);
+
+  let taskTodaySeconds = 0;
+  let taskWeekSeconds = 0;
 
   function formatDuration(totalSeconds) {
     return window.AgencyPushFormat.formatDuration(totalSeconds);
+  }
+
+  function runningOverlaySeconds() {
+    const running = props.getTimer();
+    if (!running || running.taskId !== props.task.id) {
+      return 0;
+    }
+    return Math.max(0, (Date.now() - running.startedAtMs) / 1000);
+  }
+
+  function paintSelectedTask() {
+    const overlaid = window.AgencyPushFormat.overlayRunningTask(
+      { todaySeconds: taskTodaySeconds, weekSeconds: taskWeekSeconds },
+      runningOverlaySeconds()
+    );
+    selected.textContent =
+      'Today on this task: ' +
+      formatDuration(overlaid.todaySeconds) +
+      ' · This week: ' +
+      formatDuration(overlaid.weekSeconds);
   }
 
   function setStatus(message, isError) {
@@ -69,6 +96,10 @@ window.AgencyPushViews.timer = function timerView(root, props) {
       if (week) {
         week.textContent = formatDuration(result.weekSeconds);
       }
+      const row = result.byTask && result.byTask[props.task.id];
+      taskTodaySeconds = row && row.todaySeconds ? row.todaySeconds : 0;
+      taskWeekSeconds = row && row.weekSeconds ? row.weekSeconds : 0;
+      paintSelectedTask();
     } catch (err) {
       console.error('Failed to load time totals', { err });
     }
@@ -80,12 +111,14 @@ window.AgencyPushViews.timer = function timerView(root, props) {
       elapsed.textContent = formatDuration(0);
       toggle.textContent = 'Start timer';
       toggle.classList.remove('is-running');
+      paintSelectedTask();
       return;
     }
     const seconds = (Date.now() - running.startedAtMs) / 1000;
     elapsed.textContent = formatDuration(seconds);
     toggle.textContent = 'Stop timer';
     toggle.classList.add('is-running');
+    paintSelectedTask();
   }
 
   let tick = setInterval(paintElapsed, 250);

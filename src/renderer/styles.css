@@ -224,7 +224,14 @@ input[type='search'] {
   font-size: 44px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
-  margin: 28px 0 18px;
+  margin: 28px 0 8px;
+}
+
+.task-selected-totals {
+  font-size: 13px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 18px;
 }
 
 .btn-timer {

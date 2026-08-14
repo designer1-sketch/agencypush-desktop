@@ -34,10 +34,28 @@ function formatTaskTimes(row) {
   };
 }
 
+/**
+ * Display-only: add in-progress elapsed seconds to a stored per-task row.
+ * Does not persist, does not re-bucket midnight or week boundaries, and
+ * must not be used as input to summarizeTotals.
+ *
+ * @param {{ todaySeconds?: number, weekSeconds?: number } | null | undefined} row
+ * @param {number} runningSeconds
+ */
+function overlayRunningTask(row, runningSeconds) {
+  const extra = Number.isFinite(Number(runningSeconds)) ? Math.max(0, Number(runningSeconds)) : 0;
+  const today = row && Number.isFinite(Number(row.todaySeconds)) ? Number(row.todaySeconds) : 0;
+  const week = row && Number.isFinite(Number(row.weekSeconds)) ? Number(row.weekSeconds) : 0;
+  return {
+    todaySeconds: today + extra,
+    weekSeconds: week + extra,
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { formatDuration, formatTaskTimes };
+  module.exports = { formatDuration, formatTaskTimes, overlayRunningTask };
 }
 
 if (typeof window !== 'undefined') {
-  window.AgencyPushFormat = { formatDuration, formatTaskTimes };
+  window.AgencyPushFormat = { formatDuration, formatTaskTimes, overlayRunningTask };
 }
