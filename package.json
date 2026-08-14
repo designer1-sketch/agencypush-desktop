@@ -9,10 +9,14 @@
   "license": "UNLICENSED",
   "scripts": {
     "dev": "electron .",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:mac": "electron-builder --mac --publish never",
+    "build:win": "electron-builder --win --publish never",
+    "release:entry": "node scripts/make-release-entry.js"
   },
   "devDependencies": {
-    "electron": "43.4.0"
+    "electron": "43.4.0",
+    "electron-builder": "^26.15.3"
   },
   "dependencies": {
     "electron-log": "^5.4.4",
