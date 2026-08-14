@@ -1,0 +1,16 @@
+{
+  "name": "agencypush-desktop",
+  "productName": "AgencyPush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgencyPush Desktop — internal time tracker",
+  "main": "src/main/main.js",
+  "author": "AgencyPush",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "43.4.0"
+  }
+}
