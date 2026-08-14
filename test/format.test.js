@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatDuration } = require('../src/shared/format');
+const { formatDuration, formatTaskTimes } = require('../src/shared/format');
 
 test('formatDuration: 0 seconds', () => {
   assert.equal(formatDuration(0), '0:00:00');
@@ -31,4 +31,20 @@ test('formatDuration: over 24 hours', () => {
 test('formatDuration: clamps invalid values', () => {
   assert.equal(formatDuration(-12), '0:00:00');
   assert.equal(formatDuration(Number.NaN), '0:00:00');
+});
+
+test('formatTaskTimes: zero or missing shows nothing', () => {
+  assert.equal(formatTaskTimes(null), null);
+  assert.equal(formatTaskTimes({}), null);
+  assert.equal(formatTaskTimes({ todaySeconds: 0, weekSeconds: 0 }), null);
+});
+
+test('formatTaskTimes: week-only still shows today as 0:00:00', () => {
+  const times = formatTaskTimes({ todaySeconds: 0, weekSeconds: 2 * 3600 + 32 * 60 });
+  assert.deepEqual(times, { today: '0:00:00', week: '2:32:00' });
+});
+
+test('formatTaskTimes: today and week', () => {
+  const times = formatTaskTimes({ todaySeconds: 32 * 60, weekSeconds: 32 * 60 });
+  assert.deepEqual(times, { today: '0:32:00', week: '0:32:00' });
 });

@@ -16,10 +16,28 @@ function formatDuration(totalSeconds) {
   return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
 
+/**
+ * Per-task times for the list. Zero on both today and week → null (show nothing).
+ *
+ * @param {{ todaySeconds?: number, weekSeconds?: number } | null | undefined} row
+ * @returns {{ today: string, week: string } | null}
+ */
+function formatTaskTimes(row) {
+  const today = row && Number.isFinite(Number(row.todaySeconds)) ? Number(row.todaySeconds) : 0;
+  const week = row && Number.isFinite(Number(row.weekSeconds)) ? Number(row.weekSeconds) : 0;
+  if (today <= 0 && week <= 0) {
+    return null;
+  }
+  return {
+    today: formatDuration(today),
+    week: formatDuration(week),
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { formatDuration };
+  module.exports = { formatDuration, formatTaskTimes };
 }
 
 if (typeof window !== 'undefined') {
-  window.AgencyPushFormat = { formatDuration };
+  window.AgencyPushFormat = { formatDuration, formatTaskTimes };
 }

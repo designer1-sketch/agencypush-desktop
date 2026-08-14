@@ -33,10 +33,22 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
   const list = document.createElement('div');
   list.className = 'project-list';
 
-  wrap.append(header, search, status, list);
+  const summary = document.createElement('dl');
+  summary.className = 'summary-bar';
+  summary.innerHTML =
+    '<div><dt>Today</dt><dd data-summary="today">0:00:00</dd></div>' +
+    '<div><dt>This week</dt><dd data-summary="week">0:00:00</dd></div>' +
+    '<div><dt>Tasks this week</dt><dd data-summary="tasks">0</dd></div>';
+
+  wrap.append(header, search, status, list, summary);
   root.appendChild(wrap);
 
   let projects = [];
+  let byTask = Object.create(null);
+
+  function formatDuration(totalSeconds) {
+    return window.AgencyPushFormat.formatDuration(totalSeconds);
+  }
 
   function matches(task, query) {
     if (!query) {
@@ -44,6 +56,24 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
     }
     const hay = (task.code + ' ' + task.name).toLowerCase();
     return hay.includes(query);
+  }
+
+  function paintSummary(totals) {
+    const today = summary.querySelector('[data-summary="today"]');
+    const week = summary.querySelector('[data-summary="week"]');
+    const tasks = summary.querySelector('[data-summary="tasks"]');
+    if (today) {
+      today.textContent = formatDuration(totals && totals.todaySeconds);
+    }
+    if (week) {
+      week.textContent = formatDuration(totals && totals.weekSeconds);
+    }
+    if (tasks) {
+      const count = totals && Number.isFinite(Number(totals.tasksThisWeek))
+        ? Math.max(0, Math.floor(Number(totals.tasksThisWeek)))
+        : 0;
+      tasks.textContent = String(count);
+    }
   }
 
   function renderList() {
@@ -68,7 +98,20 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'task-row';
-        btn.textContent = task.name;
+
+        const name = document.createElement('span');
+        name.className = 'task-row-name';
+        name.textContent = task.name;
+        btn.appendChild(name);
+
+        const times = window.AgencyPushFormat.formatTaskTimes(byTask[task.id]);
+        if (times) {
+          const meta = document.createElement('span');
+          meta.className = 'task-row-times';
+          meta.textContent = 'Today ' + times.today + ' · Week ' + times.week;
+          btn.appendChild(meta);
+        }
+
         btn.addEventListener('click', () => {
           props.onPickTask({ project, task });
         });
@@ -110,6 +153,18 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
         window.AgencyPushViews.taskList(root, props);
       });
       status.appendChild(retry);
+    }
+
+    if (typeof props.loadTotals !== 'function') {
+      return;
+    }
+    try {
+      const totals = await props.loadTotals();
+      byTask = (totals && totals.byTask) || Object.create(null);
+      paintSummary(totals);
+      renderList();
+    } catch (err) {
+      console.error('Failed to load time totals', { err });
     }
   })();
 };

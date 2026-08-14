@@ -70,6 +70,9 @@ function showTaskList(options) {
       }, { force: forceRefresh });
       return { projects: result.projects };
     },
+    loadTotals: async () => {
+      return failIfNotOk(await api.getTotals(), 'Could not load totals');
+    },
     onRetry: () => {
       showTaskList({ refresh: true });
     },
