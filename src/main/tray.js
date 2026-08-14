@@ -21,6 +21,7 @@ function formatElapsed(startedAt) {
  * @param {() => { id: string, name: string, projectName: string } | null} options.getLastTask
  * @param {() => void} options.onOpen
  * @param {() => void} options.onToggleTimer
+ * @param {() => string} [options.updateMenuLabel]
  * @param {() => void} options.onCheckUpdates
  * @param {() => void} options.onQuit
  */
@@ -71,7 +72,10 @@ function createAppTray(options) {
         click: () => options.onToggleTimer(),
       },
       { type: 'separator' },
-      { label: 'Check for Updates', click: () => options.onCheckUpdates() },
+      {
+        label: options.updateMenuLabel ? options.updateMenuLabel() : 'Check for Updates',
+        click: () => options.onCheckUpdates(),
+      },
       { type: 'separator' },
       { label: 'Quit', click: () => options.onQuit() },
     ];

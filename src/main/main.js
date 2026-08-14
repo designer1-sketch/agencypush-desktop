@@ -8,6 +8,7 @@ const { registerIpcHandlers } = require('./ipc');
 const { createApi } = require('../shared/api/adapter');
 const { createQueue } = require('../shared/queue');
 const { createAppTray } = require('./tray');
+const { createUpdater } = require('./updater');
 const session = require('./session');
 
 /** @type {Electron.BrowserWindow | null} */
@@ -95,6 +96,14 @@ if (!gotTheLock) {
   /** @type {{ refresh: () => void, destroy: () => void } | null} */
   let tray = null;
 
+  const updater = createUpdater({
+    onStateChange: () => {
+      if (tray) {
+        tray.refresh();
+      }
+    },
+  });
+
   async function toggleTimerFromTray() {
     try {
       const user = await session.getSessionUser();
@@ -153,12 +162,13 @@ if (!gotTheLock) {
     tray = createAppTray({
       queue,
       getLastTask: () => session.getLastTask(),
+      updateMenuLabel: () => updater.menuLabel(),
       onOpen: () => showMainWindow(),
       onToggleTimer: () => {
         toggleTimerFromTray();
       },
       onCheckUpdates: () => {
-        console.error('Check for Updates: updater is not wired yet');
+        updater.onCheckUpdatesClick();
       },
       onQuit: () => {
         app.quit();
@@ -175,6 +185,7 @@ if (!gotTheLock) {
       },
     });
     queue.startLoop();
+    updater.start();
     createWindow();
 
     app.on('activate', () => {
@@ -193,6 +204,7 @@ if (!gotTheLock) {
   });
 
   app.on('before-quit', () => {
+    updater.stop();
     queue.stopLoop();
     if (tray) {
       tray.destroy();
