@@ -1,5 +1,7 @@
 'use strict';
 
+const { sumTotals } = require('../totals');
+
 const FAIL_RATE = 0.12;
 
 const projects = [
@@ -50,29 +52,6 @@ async function maybeFail(method) {
     err.code = 'MOCK_TRANSIENT';
     throw err;
   }
-}
-
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function startOfWeek() {
-  const d = startOfToday();
-  const day = d.getDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + mondayOffset);
-  return d;
-}
-
-function durationSeconds(entry) {
-  const start = Date.parse(entry.startedAt);
-  const end = Date.parse(entry.endedAt);
-  if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
-    return 0;
-  }
-  return Math.round((end - start) / 1000);
 }
 
 function displayName(email) {
@@ -154,26 +133,10 @@ async function getTotals() {
   await sleep(latency());
   await maybeFail('getTotals');
 
-  const today = startOfToday().getTime();
-  const week = startOfWeek().getTime();
-  let todaySeconds = 48 * 60;
-  let weekSeconds = 11 * 3600 + 20 * 60;
-
-  for (const entry of syncedEntries) {
-    const ended = Date.parse(entry.endedAt);
-    if (Number.isNaN(ended)) {
-      continue;
-    }
-    const seconds = durationSeconds(entry);
-    if (ended >= week) {
-      weekSeconds += seconds;
-    }
-    if (ended >= today) {
-      todaySeconds += seconds;
-    }
-  }
-
-  return { todaySeconds, weekSeconds };
+  return sumTotals(syncedEntries, {
+    seedTodaySeconds: 48 * 60,
+    seedWeekSeconds: 11 * 3600 + 20 * 60,
+  });
 }
 
 module.exports = {

@@ -2,6 +2,7 @@
 
 const { ipcMain, app } = require('electron');
 const session = require('./session');
+const { sumTotals } = require('../shared/totals');
 
 /**
  * @param {Electron.IpcMainInvokeEvent} event
@@ -110,7 +111,12 @@ function registerIpcHandlers(getMainWindow, deps) {
     assertTrusted(event, getMainWindow);
     try {
       const data = await api.getTotals();
-      return { ok: true, ...data };
+      const pending = sumTotals(queue.pending());
+      return {
+        ok: true,
+        todaySeconds: data.todaySeconds + pending.todaySeconds,
+        weekSeconds: data.weekSeconds + pending.weekSeconds,
+      };
     } catch (err) {
       return publicError(err);
     }
