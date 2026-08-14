@@ -23,7 +23,13 @@
  *   => Promise<{ accepted: string[] }>   // accepted clientUuids
  *
  * getTotals()
- *   => Promise<{ todaySeconds: number, weekSeconds: number }>
+ *   => Promise<{
+ *        todaySeconds: number,
+ *        weekSeconds: number,
+ *        tasksThisWeek: number,
+ *        byTask: Record<string, { todaySeconds: number, weekSeconds: number }>
+ *      }>
+ *   Current user only. byTask omits tasks with 0/0.
  *
  * Mock is the default. HTTP is a stub until the Laravel API exists.
  *

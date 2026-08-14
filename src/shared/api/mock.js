@@ -1,6 +1,6 @@
 'use strict';
 
-const { sumTotals } = require('../totals');
+const { summarizeTotals, startOfToday, startOfWeek } = require('../totals');
 
 const FAIL_RATE = 0.12;
 
@@ -32,8 +32,42 @@ const projects = [
   },
 ];
 
+function atHours(day, hours, minutes) {
+  const d = new Date(day.getTime());
+  d.setHours(hours, minutes || 0, 0, 0);
+  return d;
+}
+
+function seedEntry(clientUuid, taskId, start, durationSeconds) {
+  return {
+    clientUuid,
+    taskId,
+    startedAt: start.toISOString(),
+    endedAt: new Date(start.getTime() + durationSeconds * 1000).toISOString(),
+  };
+}
+
+/**
+ * Completed entries for the current mock user.
+ * Headline totals stay 0:48:00 today and 11:20:00 this week (when `now`
+ * is Tuesday–Sunday so Monday seed rows are not also "today").
+ *
+ * @param {Date} [now]
+ */
+function buildMockSeedEntries(now) {
+  const at = now || new Date();
+  const today = startOfToday(at);
+  const week = startOfWeek(at);
+  return [
+    seedEntry('seed-excl1', 'task-excl1', atHours(today, 9, 0), 32 * 60),
+    seedEntry('seed-excl2', 'task-excl2', atHours(today, 10, 0), 16 * 60),
+    seedEntry('seed-rle1', 'task-rle1', atHours(week, 10, 0), 2 * 3600 + 32 * 60),
+    seedEntry('seed-pw1', 'task-pw1', atHours(week, 13, 0), 8 * 3600),
+  ];
+}
+
 /** @type {Array<{ clientUuid: string, taskId: string, startedAt: string, endedAt: string }>} */
-const syncedEntries = [];
+const syncedEntries = buildMockSeedEntries(new Date());
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -132,11 +166,7 @@ async function syncTimeEntries(entries) {
 async function getTotals() {
   await sleep(latency());
   await maybeFail('getTotals');
-
-  return sumTotals(syncedEntries, {
-    seedTodaySeconds: 48 * 60,
-    seedWeekSeconds: 11 * 3600 + 20 * 60,
-  });
+  return summarizeTotals(syncedEntries);
 }
 
 module.exports = {
@@ -145,4 +175,5 @@ module.exports = {
   getProjectsAndTasks,
   syncTimeEntries,
   getTotals,
+  buildMockSeedEntries,
 };
