@@ -23,7 +23,7 @@ window.AgencyPushViews.timer = function timerView(root, props) {
 
   const elapsed = document.createElement('p');
   elapsed.className = 'elapsed';
-  elapsed.textContent = '00:00:00';
+  elapsed.textContent = window.AgencyPushFormat.formatDuration(0);
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -43,22 +43,8 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   wrap.append(back, projectName, taskName, elapsed, toggle, status, totals);
   root.appendChild(wrap);
 
-  function formatClock(totalSeconds) {
-    const seconds = Math.max(0, Math.floor(totalSeconds));
-    const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
-    const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-    const s = String(seconds % 60).padStart(2, '0');
-    return h + ':' + m + ':' + s;
-  }
-
-  function formatTotal(totalSeconds) {
-    const seconds = Math.max(0, Math.floor(totalSeconds));
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    if (h === 0) {
-      return m + 'm';
-    }
-    return h + 'h ' + m + 'm';
+  function formatDuration(totalSeconds) {
+    return window.AgencyPushFormat.formatDuration(totalSeconds);
   }
 
   function setStatus(message, isError) {
@@ -78,10 +64,10 @@ window.AgencyPushViews.timer = function timerView(root, props) {
       const today = document.getElementById('total-today');
       const week = document.getElementById('total-week');
       if (today) {
-        today.textContent = formatTotal(result.todaySeconds);
+        today.textContent = formatDuration(result.todaySeconds);
       }
       if (week) {
-        week.textContent = formatTotal(result.weekSeconds);
+        week.textContent = formatDuration(result.weekSeconds);
       }
     } catch (err) {
       console.error('Failed to load time totals', { err });
@@ -91,13 +77,13 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   function paintElapsed() {
     const running = props.getTimer();
     if (!running || running.taskId !== props.task.id) {
-      elapsed.textContent = '00:00:00';
+      elapsed.textContent = formatDuration(0);
       toggle.textContent = 'Start timer';
       toggle.classList.remove('is-running');
       return;
     }
     const seconds = (Date.now() - running.startedAtMs) / 1000;
-    elapsed.textContent = formatClock(seconds);
+    elapsed.textContent = formatDuration(seconds);
     toggle.textContent = 'Stop timer';
     toggle.classList.add('is-running');
   }

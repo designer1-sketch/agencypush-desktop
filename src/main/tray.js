@@ -2,17 +2,15 @@
 
 const { Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
+const { formatDuration } = require('../shared/format');
 
 function formatElapsed(startedAt) {
   const start = Date.parse(startedAt);
   if (Number.isNaN(start)) {
-    return '00:00:00';
+    return formatDuration(0);
   }
   const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
-  const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
-  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-  const s = String(seconds % 60).padStart(2, '0');
-  return h + ':' + m + ':' + s;
+  return formatDuration(seconds);
 }
 
 /**
