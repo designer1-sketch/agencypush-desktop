@@ -25,9 +25,22 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   elapsed.className = 'elapsed';
   elapsed.textContent = window.AgencyPushFormat.formatDuration(0);
 
-  const selected = document.createElement('p');
-  selected.className = 'task-selected-totals';
-  selected.textContent = 'Today on this task: 0:00:00 · This week: 0:00:00';
+  function hoursBlock(headingText, todayKey, weekKey) {
+    const section = document.createElement('section');
+    section.className = 'hours-block';
+    const heading = document.createElement('h2');
+    heading.textContent = headingText;
+    const list = document.createElement('dl');
+    list.className = 'totals';
+    list.innerHTML =
+      '<div><dt>Today</dt><dd data-hours="' + todayKey + '">0:00:00</dd></div>' +
+      '<div><dt>This week</dt><dd data-hours="' + weekKey + '">0:00:00</dd></div>';
+    section.append(heading, list);
+    return section;
+  }
+
+  const taskHours = hoursBlock('Time on this task', 'task-today', 'task-week');
+  const personalHours = hoursBlock('Your working hours (all tasks)', 'personal-today', 'personal-week');
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -35,20 +48,14 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   toggle.textContent = 'Start timer';
 
   const status = document.createElement('p');
-  status.className = 'status';
+  status.className = 'status timer-status';
   status.hidden = true;
 
-  const totals = document.createElement('dl');
-  totals.className = 'totals';
-  totals.innerHTML =
-    '<div><dt>Today</dt><dd id="total-today">—</dd></div>' +
-    '<div><dt>This week</dt><dd id="total-week">—</dd></div>';
-
-  wrap.append(back, projectName, taskName, elapsed, selected, toggle, status, totals);
+  wrap.append(back, projectName, taskName, elapsed, taskHours, toggle, status, personalHours);
   root.appendChild(wrap);
 
-  let taskTodaySeconds = 0;
-  let taskWeekSeconds = 0;
+  let taskRow = null;
+  let savedClear = null;
 
   function formatDuration(totalSeconds) {
     return window.AgencyPushFormat.formatDuration(totalSeconds);
@@ -63,43 +70,57 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   }
 
   function paintSelectedTask() {
-    const overlaid = window.AgencyPushFormat.overlayRunningTask(
-      { todaySeconds: taskTodaySeconds, weekSeconds: taskWeekSeconds },
-      runningOverlaySeconds()
-    );
-    selected.textContent =
-      'Today on this task: ' +
-      formatDuration(overlaid.todaySeconds) +
-      ' · This week: ' +
-      formatDuration(overlaid.weekSeconds);
+    const painted = window.AgencyPushFormat.formatTaskHoursBlock(taskRow, runningOverlaySeconds());
+    const today = taskHours.querySelector('[data-hours="task-today"]');
+    const week = taskHours.querySelector('[data-hours="task-week"]');
+    if (today) {
+      today.textContent = painted.today;
+    }
+    if (week) {
+      week.textContent = painted.week;
+    }
+  }
+
+  function paintPersonalHours(totals) {
+    const painted = window.AgencyPushFormat.formatPersonalHours(totals);
+    const today = personalHours.querySelector('[data-hours="personal-today"]');
+    const week = personalHours.querySelector('[data-hours="personal-week"]');
+    if (today) {
+      today.textContent = painted.today;
+    }
+    if (week) {
+      week.textContent = painted.week;
+    }
   }
 
   function setStatus(message, isError) {
+    if (savedClear) {
+      clearTimeout(savedClear);
+      savedClear = null;
+    }
     if (!message) {
       status.hidden = true;
       status.textContent = '';
+      status.classList.remove('error');
       return;
     }
     status.hidden = false;
     status.textContent = message;
     status.classList.toggle('error', Boolean(isError));
+    if (!isError && message === 'Saved.') {
+      savedClear = setTimeout(() => {
+        savedClear = null;
+        setStatus('', false);
+      }, 3000);
+    }
   }
 
   async function refreshTotals() {
     try {
       const result = await props.loadTotals();
-      const today = document.getElementById('total-today');
-      const week = document.getElementById('total-week');
-      if (today) {
-        today.textContent = formatDuration(result.todaySeconds);
-      }
-      if (week) {
-        week.textContent = formatDuration(result.weekSeconds);
-      }
-      const row = result.byTask && result.byTask[props.task.id];
-      taskTodaySeconds = row && row.todaySeconds ? row.todaySeconds : 0;
-      taskWeekSeconds = row && row.weekSeconds ? row.weekSeconds : 0;
+      taskRow = result.byTask && result.byTask[props.task.id] ? result.byTask[props.task.id] : null;
       paintSelectedTask();
+      paintPersonalHours(result);
     } catch (err) {
       console.error('Failed to load time totals', { err });
     }
@@ -150,5 +171,9 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   return function cleanup() {
     clearInterval(tick);
     tick = null;
+    if (savedClear) {
+      clearTimeout(savedClear);
+      savedClear = null;
+    }
   };
 };

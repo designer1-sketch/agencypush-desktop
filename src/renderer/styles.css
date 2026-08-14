@@ -214,14 +214,26 @@ input[type='search'] {
   font-size: 44px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
-  margin: 28px 0 8px;
+  margin: 28px 0 16px;
 }
 
-.task-selected-totals {
+.hours-block {
+  margin-bottom: 16px;
+}
+
+.hours-block h2 {
   font-size: 13px;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.hours-block .totals {
+  margin-top: 0;
+}
+
+.timer-status {
+  min-height: 1.2em;
+  margin: 0 0 16px;
 }
 
 .btn-timer {

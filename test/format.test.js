@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours } = require('../src/shared/format');
+const { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours, formatTaskHoursBlock } = require('../src/shared/format');
 
 test('formatDuration: 0 seconds', () => {
   assert.equal(formatDuration(0), '0:00:00');
@@ -78,4 +78,17 @@ test('formatPersonalHours zeros missing totals', () => {
   assert.equal(painted.today, '0:00:00');
   assert.equal(painted.week, '0:00:00');
   assert.equal(painted.tasksThisWeek, 0);
+});
+
+test('formatTaskHoursBlock shows 0:00:00 when byTask row is absent', () => {
+  const painted = formatTaskHoursBlock(undefined, 0);
+  assert.equal(painted.heading, 'Time on this task');
+  assert.equal(painted.today, '0:00:00');
+  assert.equal(painted.week, '0:00:00');
+});
+
+test('formatTaskHoursBlock overlays live elapsed on stored task time', () => {
+  const painted = formatTaskHoursBlock({ todaySeconds: 32 * 60, weekSeconds: 32 * 60 }, 7);
+  assert.equal(painted.today, '0:32:07');
+  assert.equal(painted.week, '0:32:07');
 });

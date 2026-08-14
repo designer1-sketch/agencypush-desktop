@@ -71,10 +71,39 @@ function formatPersonalHours(totals) {
   };
 }
 
+/**
+ * Timer "Time on this task" block. Missing byTask row → 0:00:00.
+ * runningSeconds is the display-only live overlay (never persisted).
+ *
+ * @param {{ todaySeconds?: number, weekSeconds?: number } | null | undefined} row
+ * @param {number} [runningSeconds]
+ * @returns {{ heading: string, today: string, week: string }}
+ */
+function formatTaskHoursBlock(row, runningSeconds) {
+  const overlaid = overlayRunningTask(row, runningSeconds);
+  return {
+    heading: 'Time on this task',
+    today: formatDuration(overlaid.todaySeconds),
+    week: formatDuration(overlaid.weekSeconds),
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours };
+  module.exports = {
+    formatDuration,
+    formatTaskTimes,
+    overlayRunningTask,
+    formatPersonalHours,
+    formatTaskHoursBlock,
+  };
 }
 
 if (typeof window !== 'undefined') {
-  window.AgencyPushFormat = { formatDuration, formatTaskTimes, overlayRunningTask, formatPersonalHours };
+  window.AgencyPushFormat = {
+    formatDuration,
+    formatTaskTimes,
+    overlayRunningTask,
+    formatPersonalHours,
+    formatTaskHoursBlock,
+  };
 }
