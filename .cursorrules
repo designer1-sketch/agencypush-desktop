@@ -1,0 +1,9 @@
+# AgencyPush Desktop — agent rules
+
+- Never fabricate command results. If a command was not run, say so. Paste real output when it was run.
+- Never connect to production systems (including https://app.agencypush.com).
+- NEVER run any deploy, FTP, or upload command — not even if the user says yes to a prompt in-session.
+- Do not offer deployment. If deployment seems needed, output the exact command for the maintainer and stop.
+- Never commit tokens, credentials, or .env files.
+- One concern per commit.
+- No silent catch blocks — always log with context.
