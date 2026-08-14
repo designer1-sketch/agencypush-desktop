@@ -46,3 +46,8 @@ Unpackaged builds skip the live update feed so `npm run dev` does not contact pr
 The agent never runs step 5. If those commands are needed, they belong to the maintainer only.
 
 Mac auto-update does not work until builds are signed and notarized. Windows SmartScreen warnings remain until Trusted Signing is configured.
+
+## Known dev-mode quirks
+
+- Mock API fails about 12% of calls so retries can be exercised. After a successful task-list load, Back uses the in-session cache and does not refetch. **Try again** on the error state (and Sign out) force a new fetch. Time-entry sync still uses the 12% failure rate.
+- Persistence of the offline queue across a full app restart has not been manually verified. Unit tests cover re-instantiation from the same store.

@@ -103,6 +103,10 @@ window.AgencyPushViews.taskList = function taskListView(root, props) {
       retry.className = 'btn-text';
       retry.textContent = 'Try again';
       retry.addEventListener('click', () => {
+        if (typeof props.onRetry === 'function') {
+          props.onRetry();
+          return;
+        }
         window.AgencyPushViews.taskList(root, props);
       });
       status.appendChild(retry);

@@ -2,6 +2,7 @@
 
 const views = window.AgencyPushViews;
 const api = window.agencyPush;
+const projectCache = window.AgencyPushProjectCache.createProjectListCache();
 
 /** @type {{ user: { id: string, name: string, email: string } } | null} */
 let session = null;
@@ -59,11 +60,18 @@ function showLogin() {
   });
 }
 
-function showTaskList() {
+function showTaskList(options) {
+  const forceRefresh = Boolean(options && options.refresh);
   show(views.taskList, {
     user: session && session.user,
     loadProjects: async () => {
-      return failIfNotOk(await api.getProjectsAndTasks(), 'Could not load tasks');
+      const result = await projectCache.load(async () => {
+        return failIfNotOk(await api.getProjectsAndTasks(), 'Could not load tasks');
+      }, { force: forceRefresh });
+      return { projects: result.projects };
+    },
+    onRetry: () => {
+      showTaskList({ refresh: true });
     },
     onPickTask: ({ project, task }) => {
       api.setLastTask({
@@ -83,6 +91,7 @@ function showTaskList() {
       }
       session = null;
       runningTimer = null;
+      projectCache.clear();
       showLogin();
     },
   });
