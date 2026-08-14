@@ -92,3 +92,43 @@ test('formatTaskHoursBlock overlays live elapsed on stored task time', () => {
   assert.equal(painted.today, '0:32:07');
   assert.equal(painted.week, '0:32:07');
 });
+
+test('task hours and personal hours can differ in one totals payload', () => {
+  const totals = {
+    todaySeconds: 48 * 60,
+    weekSeconds: 11 * 3600 + 20 * 60,
+    tasksThisWeek: 4,
+    byTask: {
+      'task-excl1': { todaySeconds: 32 * 60, weekSeconds: 32 * 60 },
+    },
+  };
+  const task = formatTaskHoursBlock(totals.byTask['task-excl1']);
+  const personal = formatPersonalHours(totals);
+  assert.equal(task.heading, 'Time on this task');
+  assert.equal(personal.heading, 'Your working hours');
+  assert.equal(task.today, '0:32:00');
+  assert.equal(personal.today, '0:48:00');
+  assert.equal(personal.week, '11:20:00');
+  assert.notEqual(task.today, personal.today);
+  assert.notEqual(task.week, personal.week);
+});
+
+test('unworked task shows Time on this task Today 0:00:00 while personal hours stay nonzero', () => {
+  const totals = {
+    todaySeconds: 48 * 60,
+    weekSeconds: 11 * 3600 + 20 * 60,
+    tasksThisWeek: 4,
+    byTask: {
+      'task-excl1': { todaySeconds: 32 * 60, weekSeconds: 32 * 60 },
+    },
+  };
+  const task = formatTaskHoursBlock(totals.byTask['task-excl3']);
+  const personal = formatPersonalHours(totals);
+  assert.equal(task.heading, 'Time on this task');
+  assert.equal(task.today, '0:00:00');
+  assert.equal(task.week, '0:00:00');
+  assert.equal(personal.heading, 'Your working hours');
+  assert.equal(personal.today, '0:48:00');
+  assert.equal(personal.week, '11:20:00');
+  assert.equal(personal.tasksThisWeek, 4);
+});

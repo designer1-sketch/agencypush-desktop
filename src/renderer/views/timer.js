@@ -55,7 +55,21 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   root.appendChild(wrap);
 
   let taskRow = null;
-  let savedClear = null;
+
+  const statusLine = window.AgencyPushStatusLine.createStatusLine({
+    delayMs: 3000,
+    onChange(state) {
+      if (!state.text) {
+        status.hidden = true;
+        status.textContent = '';
+        status.classList.remove('error');
+        return;
+      }
+      status.hidden = false;
+      status.textContent = state.text;
+      status.classList.toggle('error', Boolean(state.isError));
+    },
+  });
 
   function formatDuration(totalSeconds) {
     return window.AgencyPushFormat.formatDuration(totalSeconds);
@@ -94,25 +108,7 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   }
 
   function setStatus(message, isError) {
-    if (savedClear) {
-      clearTimeout(savedClear);
-      savedClear = null;
-    }
-    if (!message) {
-      status.hidden = true;
-      status.textContent = '';
-      status.classList.remove('error');
-      return;
-    }
-    status.hidden = false;
-    status.textContent = message;
-    status.classList.toggle('error', Boolean(isError));
-    if (!isError && message === 'Saved.') {
-      savedClear = setTimeout(() => {
-        savedClear = null;
-        setStatus('', false);
-      }, 3000);
-    }
+    statusLine.set(message, isError);
   }
 
   async function refreshTotals() {
@@ -171,9 +167,6 @@ window.AgencyPushViews.timer = function timerView(root, props) {
   return function cleanup() {
     clearInterval(tick);
     tick = null;
-    if (savedClear) {
-      clearTimeout(savedClear);
-      savedClear = null;
-    }
+    statusLine.cancel();
   };
 };
