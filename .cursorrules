@@ -2,8 +2,16 @@
 
 - Never fabricate command results. If a command was not run, say so. Paste real output when it was run.
 - Never connect to production systems (including https://app.agencypush.com).
-- NEVER run any deploy, FTP, or upload command — not even if the user says yes to a prompt in-session.
-- Do not offer deployment. If deployment seems needed, output the exact command for the maintainer and stop.
+- Production database access remains ABSOLUTELY FORBIDDEN.
 - Never commit tokens, credentials, or .env files.
 - One concern per commit.
 - No silent catch blocks — always log with context.
+
+## Owner-approved ask-first deploy policy (Haroon, 2026-08-15)
+
+Cursor MAY run git push and deploy/upload commands, but ONLY under this exact protocol:
+
+1. Before ANY push/deploy/upload action, print the EXACT command(s) to be run, the target (remote/host/branch), and what will be sent (for git push: output of `git log origin/<branch>..HEAD --oneline` and `git status --short`).
+2. STOP and wait for explicit approval in THIS session ("yes, push" or equivalent).
+3. After approval, run ONLY the exact command(s) shown — nothing additional. No chained commands, no cache-clears, no follow-up scripts unless they were listed and approved.
+4. If anything unexpected happens mid-action (auth failure, conflict, non-fast-forward), STOP immediately and report. Never force-push, never retry with different flags without a fresh approval.
